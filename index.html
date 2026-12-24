@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ar" dir="rtl" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<title>Al-Furqan</title>
+<script>
+/* Links like /2:255, /37, /quran-uthmani+en.sahih/2:255 (the older compatible address formats) are served by this one page. Resources are relative, so the
+   page needs a <base> pointing at the folder the app lives in; a host with the app in a sub-folder can set window.GQ_BASE (e.g. "/quran/") first. */
+(function () {
+  /* edition ids look like en.sahih / quran-uthmani, so a folder called "quran" or "app" is never mistaken for one; the app can sit at any depth */
+  var base = window.GQ_BASE, m = /^(.*?\/)((?:(?:[a-z]{2,3}\.[\w\-]+|quran-[\w\-]+)(?:\+(?:[a-z]{2,3}\.[\w\-]+|quran-[\w\-]+))*\/)?(?:\d{1,3}(?::\d{1,3})?|search\/.*)\/?)$/i.exec(location.pathname);
+  if (!base && m) base = m[1];
+  /* language addresses (/ur, /ur/2:255) on our own site and while testing: the language is not part of the folder the app lives in (i18n.js reads it) */
+  if (!window.GQ_BASE && (window.GQ_LANG_PATHS === true || /^((www\.)?globalquran\.com|localhost|127\.0\.0\.1)$/i.test(location.hostname))) {
+    var l = /^(.*?\/)(?:ar|az|bg|bn|bs|cs|de|dv|en|es|fa|fr|ha|hi|id|it|ja|ko|ku|ml|ms|nl|no|pl|pt|ro|ru|sd|si|so|sq|sv|sw|ta|tg|th|tr|tt|ug|ur|uz|zh)(?:\/((?:(?:(?:[a-z]{2,3}\.[\w\-]+|quran-[\w\-]+)(?:\+(?:[a-z]{2,3}\.[\w\-]+|quran-[\w\-]+))*\/)?(?:\d{1,3}(?::\d{1,3})?|search\/.*)\/?)?))?$/i.exec(location.pathname);
+    if (l) base = l[1];
+  }
+  if (base) document.write('<base href="' + base + '">');
+}());
+</script>
+<script>
+/* Backward compatibility: the older app's settings file (gq.setConfig(config); gq.start(); gq.quran.add("id")) is accepted. app.js reads what it hands over. */
+window.gq = window.gq || { _quran: [], setConfig: function (c) { window.GQ_LEGACY = c || {}; }, start: function () {}, quran: { add: function (id) { window.gq._quran.push(id); }, reset: function () { window.gq._quran = []; } } };
+</script>
+<script src="lang/languages.js?v=1"></script>
+<script src="i18n.js?v=5"></script>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="img/icons/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="img/icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#1a2224">
+<!-- the site has its own languages: browsers must not translate it (machine translation also rewrote the Quran translations) -->
+<meta name="google" content="notranslate">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="canonical" href="https://quriniq.netlify.app/">
+<meta property="og:url" content="https://quriniq.netlify.app/">
+<meta name="apple-mobile-web-app-title" content="Al-Furqan">
+<link rel="stylesheet" href="app.css?v=120">
+</head>
+<body>
+
+<!-- Al-Furqan welcome intro and section chooser -->
+<div id="afIntro" class="af-screen" role="dialog" aria-label="مقدمة الفرقان">
+  <div class="af-intro-content">
+    <div class="af-medallion"><span>الْفُرْقَان</span></div>
+    <p class="af-verse" dir="rtl">﴿تَبَارَكَ الَّذِي نَزَّلَ الْفُرْقَانَ عَلَىٰ عَبْدِهِ لِيَكُونَ لِلْعَالَمِينَ نَذِيرًا﴾</p>
+    <div class="af-owner" dir="rtl">قُيَسِ هّشُآم</div>
+  </div>
+  <div class="af-progress"><span></span></div>
+</div>
+
+<style>
+  .af-screen{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:34px 22px 26px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 42%,#fffdf5 0,#f4ecd9 66%,#e9ddc2 100%);color:#173d27;font-family: "AmiriQuran","MeQuran",Georgia,serif}
+  .af-screen[hidden]{display:none!important}
+  .af-screen:before{content:"";position:absolute;inset:10px;border:1px solid #b99a54;border-radius:28px;pointer-events:none;opacity:.8}
+  .af-screen:after{content:"";position:absolute;inset:17px;border:1px solid rgba(185,154,84,.38);border-radius:23px;pointer-events:none}
+  .af-close{position:absolute;top:max(25px,env(safe-area-inset-top));right:27px;z-index:3;width:48px;height:48px;border-radius:50%;border:1px solid #c5a45d;background:#f8edda;color:#17452d;font:34px/1 Arial;cursor:pointer;box-shadow:0 3px 12px #8c754333}
+  .af-intro-content{position:relative;z-index:1;width:min(100%,520px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:25px}
+  .af-medallion{width:min(68vw,280px);aspect-ratio:1;border:5px double #b5964f;border-radius:48% 48% 44% 44%;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#fffdf5,#f1e4c7);box-shadow:inset 0 0 0 7px #fff9eb,inset 0 0 0 9px #c5a45d,0 10px 30px #8d744022}
+  .af-medallion:before,.af-medallion:after{content:"❦";position:absolute;color:#1c5936;font-size:38px;line-height:1}
+  .af-medallion:before{top:-20px}.af-medallion:after{bottom:-20px;transform:rotate(180deg)}
+  .af-medallion span{font-size:clamp(42px,12vw,70px);font-weight:bold;color:#1d5635;text-shadow:0 1px #d2b66f}
+  .af-verse{font-size:clamp(20px,5vw,27px);line-height:2;color:#243b2a;margin:14px 0 0}
+  .af-owner{border:1px solid #b5964f;border-radius:30px;padding:10px 35px;font-size:clamp(22px,6vw,30px);color:#17452d;background:#fff9ec;box-shadow:0 3px 10px #8d744018}
+  .af-progress{position:absolute;bottom:30px;left:12%;right:12%;height:3px;border-radius:9px;background:#d9cba9;overflow:hidden}
+  .af-progress span{display:block;height:100%;width:0;background:#1b5936;animation:afTimer 5s linear forwards}
+  @keyframes afTimer{to{width:100%}}
+</style>
+<script>
+(function(){
+  var intro=document.getElementById('afIntro');
+  if (!intro) return;
+  window.setTimeout(function(){ intro.hidden=true; }, 5000);
+})();
+</script>
+
+<a class="skip" id="skip" href="#">Skip to the Quran text</a>
+<div class="sr" id="sr" role="status" aria-live="polite" aria-atomic="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fTeal" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".1854 .3639 .0707 0 0  .2213 .4344 .0844 0 0  .2213 .4344 .0844 0 0  0 0 0 1 0"/></filter></svg>
+
+<div class="app" id="app">
+
+  <!-- ============ left sidebar: surahs, bookmarks, settings ============ -->
+  <aside class="side" id="side" aria-label="Menu">
+    <a class="brand" href="./" aria-label="الفرقان Al-Furqan — ℚ𝔸𝔼𝕊 𝐻𝐸𝑆𝐻𝐴𝑀">
+      <img class="brand-user-logo" src="img/qais-hesham-logo.png" alt="شعار قيس هشام">
+      <span class="brand-txt" data-noi18n>
+        <span class="brand-ar" lang="ar">الفرقان</span>
+        <span class="brand-en">Al-Furqan</span>
+        <span class="brand-owner" dir="ltr">ℚ𝔸𝔼𝕊 𝐻𝐸𝑆𝐻𝐴𝑀</span>
+      </span>
+    </a>
+    <a class="hadith-site-link" href="https://dorar.net/hadith/refs" target="_blank" rel="noopener noreferrer" aria-label="فتح الموسوعة الحديثية">
+      <span class="hadith-site-icon" aria-hidden="true">۞</span>
+      <span><b>الأحاديث النبوية</b><small>الموسوعة الحديثية</small></span>
+      <span class="hadith-site-arrow" aria-hidden="true">↗</span>
+    </a>
+    <div class="side-tabs" role="tablist">
+      <button role="tab" data-tab="surahs" class="on"><svg><use href="img/sprite.svg#i-lib"/></svg>Surahs</button>
+      <button role="tab" data-tab="marks"><svg><use href="img/sprite.svg#i-star"/></svg>Saved</button>
+      <button role="tab" data-tab="settings"><svg><use href="img/sprite.svg#i-gear"/></svg>Settings</button>
+    </div>
+    <div class="side-body">
+      <section class="tab on" id="tab-surahs">
+        <label class="sfield"><svg><use href="img/sprite.svg#i-search"/></svg><input type="search" id="surahFilter" placeholder="Search surah or number" autocomplete="off"></label>
+        <ul class="surah-list" id="surahList"></ul>
+      </section>
+      <section class="tab" id="tab-marks"><ul class="mark-list" id="markList"></ul></section>
+      <section class="tab" id="tab-settings">
+        <div class="set"><span>Translations</span><button class="set-btn" id="optTrBtn" type="button">…</button></div>
+        <label class="set"><span>Arabic size</span><input type="range" id="optAr" min="22" max="52" step="1"></label>
+        <label class="set"><span>Translation size</span><input type="range" id="optTrSize" min="13" max="26" step="1"></label>
+        <label class="set"><span>Layout</span><select id="optLayout"><option value="auto">Automatic</option><option value="stacked">Arabic above translation</option><option value="side">Side by side</option></select></label>
+        <label class="set"><span>Mode tabs</span><select id="optTabs"><option value="top">On the top</option><option value="side">On the side</option><option value="none">Hidden</option></select></label>
+        <label class="set"><span>Arabic font</span><select id="optFont"><option value="mushaf">Mushaf (Madani page)</option><option value="amiri">Amiri Quran</option><option value="kfc">KFC Naskh</option><option value="me">Me Quran</option></select></label>
+        <div class="set" id="setLang"><span>Language</span><button class="set-btn" id="optLangBtn" type="button" aria-haspopup="dialog" aria-controls="langpop" data-noi18n></button></div>
+        <label class="set" id="setDigits" hidden><span>Numbers</span><select id="optDigits" data-noi18n></select></label>
+        <label class="set"><span>Theme</span><select id="optTheme"><option value="day">Day</option><option value="night">Night</option><option value="auto">Match system</option></select></label>
+        <label class="set"><span>Quran reciter</span><select id="optReciter"></select></label>
+        <label class="set"><span>Translation reciter</span><select id="optTrRec"></select></label>
+        <label class="set"><span>Audio speed</span><select id="optSpeed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
+        <label class="set chk"><input type="checkbox" id="optTajweed"><span>Colour the tajweed rules</span></label>
+        <label class="set chk"><input type="checkbox" id="optWbw"><span>Word by word: meaning when you hover or tap a word</span></label>
+        <label class="set chk"><input type="checkbox" id="optTlit"><span>Show transliteration under the Arabic</span></label>
+        <label class="set chk"><input type="checkbox" id="optCredit"><span>Show translator name under every verse</span></label>
+        <label class="set chk"><input type="checkbox" id="optFollow"><span>Scroll along while audio plays</span></label>
+        <label class="set chk" id="setStats" hidden><input type="checkbox" id="optStats"><span>Share anonymous usage statistics · <a href="#" id="statsMore">details</a></span></label>
+        <div class="set-h">Tajweed key</div>
+        <ul class="legend" id="legend"></ul>
+      </section>
+    </div>
+    <div class="side-foot">
+      <div class="site-copy-ar" lang="ar">جميع الحقوق محفوظة لقيس هشام</div>
+      <bdi dir="ltr" class="site-copy">© <span id="yr">2026</span> ℚ𝔸𝔼𝕊 𝐻𝐸𝑆𝐻𝐴𝑀 · Al-Furqan</bdi>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ============ main column ============ -->
+  <section class="main" role="main" aria-label="Quran reader">
+
+
+    <div class="reader" id="reader">
+      <img class="arabesque" src="img/arabesque.webp" alt="">
+      <div class="book" id="book">
+      <article class="paper" id="paper">
+        <div class="frame" aria-hidden="true"><i class="mf-t"></i><i class="mf-b"></i><i class="mf-l"></i><i class="mf-r"></i><i class="mf-tl"></i><i class="mf-tr"></i><i class="mf-bl"></i><i class="mf-br"></i></div>
+        <header class="phead" id="phead">
+          <button class="hbtn" id="btnMenu" aria-label="Toggle menu" aria-expanded="true"><svg><use href="img/sprite.svg#i-menu"/></svg></button>
+          <div class="cartwrap"><div class="cart" id="cart">
+            <img src="img/title_border@4x.webp" alt="">
+            <button class="cz cz-l" id="btnPrevS" aria-label="Previous surah" title="Previous surah"></button>
+            <button class="cz cz-m" id="cartBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="picker" title="Choose a surah"><b class="sn" id="cartName" role="heading" aria-level="1"></b><b class="cart-saved" id="cartSaved">Saved</b></button>
+            <button class="cz cz-r" id="btnNextS" aria-label="Next surah" title="Next surah"></button>
+          </div></div>
+          <div class="hgrp">
+            <button class="hbtn" id="btnOff" type="button" aria-label="Offline" aria-haspopup="dialog" aria-expanded="false" aria-controls="offpop" hidden></button>
+            <button class="hbtn" id="btnLang" type="button" aria-label="Language" data-noi18n></button>
+            <button class="hbtn" id="btnTheme" aria-label="Day / night"><svg><use href="img/sprite.svg#i-moon"/></svg></button>
+            <button class="hbtn" id="btnTools" aria-label="Reading options" aria-expanded="false" aria-controls="tools"><svg><use href="img/sprite.svg#i-gear"/></svg></button>
+            <div class="quick-actions" aria-label="مواعيد الصلاة والملاحظة">
+              <button class="prayer-top-btn" id="openPrayerTimes" type="button">مواعيد الصلاة</button>
+              <button class="note-top-btn" id="openSchoolNote" type="button">ملاحظة</button>
+            </div>
+          </div>
+        </header>
+        <div class="scroll" id="scroll" tabindex="0" aria-label="Surah text"><div class="inner" id="inner"></div></div>
+        <div class="svscroll" id="svscroll" tabindex="0" aria-label="Saved ayahs" hidden><div class="inner" id="svinner"></div></div>
+        <div class="fade fade-t"></div><div class="fade fade-b"></div>
+        <button type="button" class="ls-b ls-fs fs-btn" id="fsBtn" aria-label="Focus view" title="Focus view"><svg viewBox="0 0 24 24" class="i-s0"><rect x="3" y="6" width="18" height="12" rx="1.5"/><rect x="8" y="9.5" width="8" height="5" rx=".8"/></svg>
+              <svg viewBox="0 0 24 24" class="i-s1"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+              <svg viewBox="0 0 24 24" class="i-s2"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+        <!-- Listen view: one verse at a time, fading in as it is recited, over a slow geometric animation (see "Listen view" in app.js) -->
+        <div class="lstage" id="lstage" hidden>
+          <canvas class="ls-canvas" id="lsCanvas" aria-hidden="true"></canvas>
+          <div class="ls-in">
+            <div class="ls-ref" id="lsRef"></div>
+            <div class="ls-body" id="lsBody"><div class="ls-text" id="lsText" aria-live="polite"></div></div>
+            <div class="ls-voice" id="lsVoice" title=""><i class="ls-eq"><b></b><b></b><b></b></i><span id="lsVoiceT"></span></div>
+          </div>
+          <div class="ls-ctl">
+            <button type="button" id="lsShare" class="ls-b ls-share" aria-label="Share this verse" title="Share this verse"><svg viewBox="0 0 24 24"><path d="M20.5 11.5L13.5 5v3.5C8 9 4.8 12.4 3.8 18.8c2.6-3.3 5.8-4.6 9.7-4.6v3.5z"/></svg></button>
+            <button type="button" id="lsBg" class="ls-b ls-bg" aria-label="Change the background" title="Change the background"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.6-8.5 4.6-8.5-4.6z"/><path d="M3.5 12.2L12 16.8l8.5-4.6M3.5 16.4L12 21l8.5-4.6"/></svg></button>
+            <button type="button" id="lsFs" class="ls-b ls-fs" aria-label="Focus view" title="Focus view">
+              <svg viewBox="0 0 24 24" class="i-s0"><rect x="3" y="6" width="18" height="12" rx="1.5"/><rect x="8" y="9.5" width="8" height="5" rx=".8"/></svg>
+              <svg viewBox="0 0 24 24" class="i-s1"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+              <svg viewBox="0 0 24 24" class="i-s2"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+            </button>
+          </div>
+          <div class="ls-paused" aria-hidden="true"><svg viewBox="0 0 24 24" class="lp-pause"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg><svg viewBox="0 0 24 24" class="lp-play"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg><span>Paused</span></div>
+        </div>
+        <!-- reading modes: a note pinned on the book (landing page, or from the gear); built from MODES in app.js -->
+        <div class="modes" id="modes" role="region" aria-labelledby="modesT" hidden>
+          <i class="modes-tape" aria-hidden="true"></i>
+          <button type="button" class="icon-btn modes-x" id="modesX" aria-label="Close"><svg><use href="img/sprite.svg#i-close"/></svg></button>
+          <div class="modes-bism" lang="ar" aria-hidden="true">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+          <h2 class="modes-h" id="modesT">How would you like to read today?</h2>
+          <p class="modes-note">Each mode sets the page up differently: which view you see, whether the translation shows, and whether audio plays. You can change any of it afterwards in the options.</p>
+          <div class="modes-chips" id="modesChips"></div>
+          <div class="modes-sub" id="modesSub" hidden></div>
+        </div>
+        <!-- keyboard shortcuts: built from SHORTCUTS in app.js -->
+        <div class="kbd" id="kbd" role="dialog" aria-modal="true" aria-labelledby="kbdT" hidden>
+          <div class="kbd-card">
+            <div class="kbd-h"><h2 id="kbdT">Keyboard shortcuts</h2><button type="button" class="icon-btn" id="kbdClose" aria-label="Close shortcuts"><svg><use href="img/sprite.svg#i-close"/></svg></button></div>
+            <div class="kbd-body" id="kbdBody" tabindex="0"></div>
+            <p class="kbd-foot" data-i18n-html="Shortcuts don't work while you are typing in a box. Press {key} any time to open this list.">Shortcuts don't work while you are typing in a box. Press <kbd class="kc kc-s" data-slot="key" dir="ltr">?</kbd> any time to open this list.</p>
+          </div>
+        </div>
+        <!-- shown inside the page frame, in place of its contents, when the service can't be reached or is failing (see down() in app.js) -->
+        <div class="oops" id="oops" role="alert" hidden>
+          <div class="oops-in">
+            <div class="oops-brand" data-noi18n><span lang="ar">الفرقان</span> 𝐴𝑙-𝐹𝑢𝑟𝑞𝑎𝑛</div>
+    <svg class="oops-art" viewBox="0 0 640 270" aria-hidden="true" focusable="false">
+              <defs>
+                <path id="frond" d="M0 0C26-36 74-40 116-4C76-22 32-16 0 0Z"/>
+                <radialGradient id="oSun"><stop offset="0" stop-color="var(--o-sun)" stop-opacity=".55"/><stop offset="1" stop-color="var(--o-sun)" stop-opacity="0"/></radialGradient>
+              </defs>
+              <g class="o-sky">
+                <circle class="o-glow" cx="470" cy="150" r="120" fill="url(#oSun)"/>
+                <circle class="o-sun" cx="470" cy="150" r="34"/>
+                <path class="o-moon" d="M470 112a38 38 0 1 0 22 70a30 30 0 1 1-22-70z"/>
+                <g class="o-stars"><circle cx="90" cy="46" r="2"/><circle cx="170" cy="92" r="1.6"/><circle cx="260" cy="38" r="2.2"/><circle cx="380" cy="70" r="1.6"/><circle cx="560" cy="48" r="2"/><circle cx="600" cy="120" r="1.5"/><circle cx="330" cy="120" r="1.4"/></g>
+              </g>
+              <path class="o-d3" d="M0 190C80 160 170 150 270 176C380 204 480 160 640 178V270H0Z"/>
+              <path class="o-d2" d="M0 214C110 188 210 196 320 214C430 232 520 196 640 206V270H0Z"/>
+              <path class="o-d1" d="M0 240C120 222 240 232 340 242C450 252 540 228 640 238V270H0Z"/>
+              <g class="o-palm" transform="translate(196 226)">
+                <path class="o-trunk" d="M0 0C-9-34 7-70-2-118" fill="none" stroke-width="11" stroke-linecap="round"/>
+                <path class="o-rings" d="M-6-18l9-2M-5-34l9-2M-2-50l9-2M-1-66l9-2M-1-82l9-2M-2-98l9-2" fill="none" stroke-width="2" stroke-linecap="round"/>
+                <g transform="translate(-2 -118)"><g class="o-crown">
+                  <use href="#frond" class="o-f" transform="rotate(-72)"/>
+                  <use href="#frond" class="o-f" transform="rotate(-38)"/>
+                  <use href="#frond" class="o-f" transform="rotate(-6)"/>
+                  <use href="#frond" class="o-f" transform="rotate(26)"/>
+                  <use href="#frond" class="o-f" transform="scale(-1 1) rotate(-72)"/>
+                  <use href="#frond" class="o-f" transform="scale(-1 1) rotate(-38)"/>
+                  <use href="#frond" class="o-f" transform="scale(-1 1) rotate(-6)"/>
+                  <use href="#frond" class="o-f" transform="scale(-1 1) rotate(26)"/>
+                  <g class="o-dates"><circle cx="-7" cy="9" r="4.2"/><circle cx="2" cy="12" r="4.2"/><circle cx="8" cy="7" r="4.2"/></g>
+                </g></g>
+              </g>
+              <path class="o-wind" d="M300 60h60M322 74h40M80 150h44M520 72h52" fill="none" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <h1 id="oopsT"></h1>
+            <p id="oopsP"></p>
+            <div class="oops-btns"><button class="oops-btn pri" id="oopsRetry" type="button">Try again</button><button class="oops-btn" id="oopsBack" type="button" hidden>Go back to where I was</button></div>
+            <small id="oopsD"></small>
+          </div>
+        </div>
+        <div class="rhead" id="rhead"><button class="tr-chip" id="trChip" aria-haspopup="dialog" aria-expanded="false" aria-controls="trpick" title="Change translation"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.4 3.6 3.4 14.4 0 18M12 3c-3.4 3.6-3.4 14.4 0 18"/></svg><span id="trChipName"></span><i>▾</i></button></div>
+        <div class="subhead" id="tools" role="region" aria-label="Reading options" hidden>
+          <div class="sh-in">
+            <div class="shf shf-view"><span>View</span><span class="seg" id="segView"><button data-v="verse" aria-pressed="true">Verse by verse</button><button data-v="read" aria-pressed="false">Reading</button><button data-v="listen" aria-pressed="false" aria-haspopup="menu" aria-expanded="false">Listen</button></span></div>
+            <div class="shf shf-rd"><span>Show</span><span class="seg" id="segRd"><button data-v="ar" aria-pressed="true">Arabic</button><button data-v="tr" aria-pressed="false">Translation</button></span></div>
+            <div class="shf shf-tj"><span>Tajweed</span><button class="pbtn" id="btnTajweed" aria-pressed="false">On</button></div>
+            <div class="shf shf-tlit"><span>Transliteration</span><select class="pselect" id="selTlit" aria-label="Transliteration"></select></div>
+            <div class="shf shf-size"><span>Text size</span><span class="pgrp"><button class="pbtn" id="btnSmaller" aria-label="Smaller text">A−</button><button class="pbtn" id="btnBigger" aria-label="Larger text">A+</button></span></div>
+          </div>
+          <button class="icon-btn sh-kb" id="btnKbd" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.8h.01M18 13.8h.01M9 14h6"/></svg></button>
+          <button class="icon-btn sh-x" id="btnToolsX" aria-label="Close options"><svg><use href="img/sprite.svg#i-close"/></svg></button>
+        </div>
+        <div class="pop trpick" id="trpick" role="dialog" aria-label="Translations" hidden>
+          <div class="tp-h"><b>Translations</b><span id="tpCount"></span><button class="icon-btn tp-x" id="tpX" aria-label="Close"><svg><use href="img/sprite.svg#i-close"/></svg></button></div>
+          <label class="psearch"><svg><use href="img/sprite.svg#i-search"/></svg><input type="search" id="tpFilter" placeholder="Search language or translator" autocomplete="off"></label>
+          <div class="tp-body" id="tpBody">
+            <button class="tp-none" id="tpNone" role="checkbox" aria-checked="false"><span class="cb"></span><span class="ti-t">No translation<small>Arabic only</small></span></button>
+            <div class="tp-chosen" id="tpChosen"></div>
+            <ul class="tplist" id="tpList"></ul>
+          </div>
+        </div>
+        <div class="pop voices" id="voices" role="dialog" aria-label="Voices and speed" hidden>
+          <div class="vc-h"><b>Voices</b><span id="vcSub">Quran first, then translation</span></div>
+          <label class="vc-row vc-ar"><span>Quran</span><select id="plReciter" aria-label="Quran reciter"></select></label>
+          <label class="vc-row vc-tr"><span>Translation</span><select id="plTrRec" aria-label="Translation reciter"></select></label>
+          <div class="vc-row"><span>Speed</span><span class="seg" id="plSpeedSeg"><button data-v="0.75">0.75×</button><button data-v="1">1×</button><button data-v="1.25">1.25×</button><button data-v="1.5">1.5×</button></span></div>
+        </div>
+        <!-- offline: the panel under the header cloud (this surah), the progress card, the library and its small dialogs; all drawn by offline.js -->
+        <div class="pop offpop" id="offpop" role="dialog" aria-label="Save for offline" hidden></div>
+        <div class="ol" id="offlib" role="dialog" aria-modal="true" aria-labelledby="olT" hidden>
+          <div class="ol-card">
+            <div class="ol-h"><div><h2 id="olT">Offline library</h2><p id="olSub"></p></div><button type="button" class="icon-btn" id="olClose" data-oa="libx" aria-label="Close the offline library"><svg><use href="img/sprite.svg#i-close"/></svg></button></div>
+            <div class="ol-body"><div class="ol-side" id="olSide"></div><div class="ol-main"><div id="olProg"></div><div id="olTb"></div><div class="ol-grid" id="olGrid"></div></div></div>
+            <div class="ol-foot" id="olFoot"></div>
+          </div>
+        </div>
+        <div class="om" id="offmini" role="dialog" aria-modal="true" hidden></div>
+        <div class="offdock" id="offdock" role="status" hidden></div>
+        <!-- the language list: opened by the corner tab or header button (in English) and by Settings > Language; drawn in app.js -->
+        <div class="pop langpop" id="langpop" role="dialog" aria-labelledby="lgT" hidden>
+          <div class="lg-h"><b id="lgT">Language</b><button type="button" class="icon-btn" id="lgX" aria-label="Close"><svg><use href="img/sprite.svg#i-close"/></svg></button></div>
+          <label class="psearch"><svg><use href="img/sprite.svg#i-search"/></svg><input type="search" id="lgFilter" placeholder="Search language" autocomplete="off"></label>
+          <div class="lg-list" id="lgList"></div>
+        </div>
+        <div class="pop picker" id="picker" role="dialog" aria-label="Choose a surah" hidden>
+          <label class="psearch"><svg><use href="img/sprite.svg#i-search"/></svg><input type="search" id="pickFilter" placeholder="Search surah or number" autocomplete="off"></label>
+          <ul class="plist" id="pickList"></ul>
+        </div>
+        <div class="foot" id="foot">
+          <div class="foot-row" id="footRow">
+            <button class="listen" id="btnListen" aria-label="Play"><span class="lp"><svg><use href="img/sprite.svg#i-play"/></svg></span><span class="lt" id="listenT">Play</span></button>
+            <button class="tj-strip" id="btnKey" aria-expanded="false" aria-controls="tjKey" aria-label="Tajweed key" hidden></button>
+            <button class="tj-x" id="btnKeyHide" aria-label="Hide the tajweed key" title="Hide the key (turn tajweed off and on to bring it back)" hidden>×</button>
+          </div>
+          <section class="plp" id="player" aria-label="Audio player" hidden>
+            <div class="pl-btns">
+              <button class="pl-b" id="plPrev" aria-label="Previous ayah"><svg><use href="img/sprite.svg#i-skipb"/></svg></button>
+              <button class="pl-play" id="plPlay" aria-label="Play"><svg><use href="img/sprite.svg#i-play"/></svg></button>
+              <button class="pl-b" id="plNext" aria-label="Next ayah"><svg><use href="img/sprite.svg#i-skipf"/></svg></button>
+            </div>
+            <span class="pl-text"><b id="plSurah">—</b><small id="plSub"></small></span>
+            <div class="plp-opts">
+              <button class="vpill" id="plVoices" aria-label="Voices and speed" aria-haspopup="dialog" aria-expanded="false" aria-controls="voices" title="Voices and speed"></button>
+              <button class="pl-b" id="plRepeat" aria-label="Repeat" title="Repeat: off"><svg><use href="img/sprite.svg#i-repeat"/></svg><i class="rp" id="rpBadge"></i></button>
+              <button class="pl-b" id="plEye" aria-label="Switch between listening and reading view" aria-pressed="false" title="Listen view / reading view"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button class="pl-b" id="plClose" aria-label="Close player"><svg><use href="img/sprite.svg#i-close"/></svg></button>
+            </div>
+            <div class="pl-bar" id="plBar" role="progressbar" aria-label="Ayah progress"><i id="plFill"></i></div>
+          </section>
+          <div class="main-credit" dir="rtl">الفرقان · جميع الحقوق محفوظة <bdi dir="ltr">ℚ𝔸𝔼𝕊 𝐻𝐸𝑆𝐻𝐴𝑀</bdi></div>
+        </div>
+        <div class="tj-key" id="tjKey" role="dialog" aria-label="Tajweed key" hidden><div class="tj-key-h"><span>Tajweed key</span><button class="icon-btn" id="btnKeyX" aria-label="Close"><svg><use href="img/sprite.svg#i-close"/></svg></button></div><ul class="legend" id="legend2"></ul></div>
+      </article>
+
+      <!-- ayah ribbon: every ayah number; click to jump, drag to scrub -->
+      <nav class="ribbon" id="ribbon" aria-label="Ayahs">
+        <button class="rb-bm" id="btnSaved" aria-pressed="false" aria-label="Saved ayahs" title="Saved ayahs"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4.2-5.5 4.2z"/></svg><i id="bmCount"></i></button>
+        <div class="rb-track" id="rbTrack" role="slider" tabindex="0" aria-label="Ayah" aria-valuemin="1">
+          <div class="rb-marks" id="rbMarks"></div>
+          <div class="rb-handle" id="rbHandle"><b id="rbNow"></b></div>
+        </div>
+        <div class="rb-tip" id="rbTip" hidden></div>
+      </nav>
+      </div>
+    </div>
+
+
+  </section>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <section class="prayer-overlay" id="prayerPanel" role="dialog" aria-modal="true" aria-labelledby="prayerTitle" hidden>
+    <div class="prayer-card" dir="rtl">
+      <button class="prayer-close" id="closePrayerPanel" type="button" aria-label="العودة إلى القرآن">‹ رجوع</button>
+      <h2 id="prayerTitle">مواعيد الصلاة</h2>
+      <p class="prayer-date" id="prayerDate">سيتم تحديد المواقيت حسب موقعك</p>
+      <p class="prayer-status" id="prayerStatus" aria-live="polite">اضغط لتحديد موقعك وعرض المواقيت الحقيقية.</p>
+      <button class="prayer-locate" id="loadPrayerTimes" type="button">تحديد موقعي وعرض المواقيت</button>
+      <div class="prayer-list" id="prayerList" hidden>
+        <div><span>الفجر</span><b id="ptFajr">—</b></div>
+        <div><span>الشروق</span><b id="ptSunrise">—</b></div>
+        <div><span>الظهر</span><b id="ptDhuhr">—</b></div>
+        <div><span>العصر</span><b id="ptAsr">—</b></div>
+        <div><span>المغرب</span><b id="ptMaghrib">—</b></div>
+        <div><span>العشاء</span><b id="ptIsha">—</b></div>
+      </div>
+      <button class="qibla-open" id="openQibla" type="button" disabled>معرفة القبلة</button>
+      <section class="qibla-panel" id="qiblaPanel" hidden>
+        <h3>اتجاه القبلة إلى مكة المكرمة</h3>
+        <div class="compass" id="qiblaCompass" aria-label="بوصلة اتجاه القبلة">
+          <span class="compass-n">شمال</span><span class="compass-e">شرق</span><span class="compass-s">جنوب</span><span class="compass-w">غرب</span>
+          <div class="compass-needle" id="qiblaNeedle"><i></i><b>الكعبة</b></div>
+          <div class="compass-center"></div>
+        </div>
+        <p class="qibla-degree" id="qiblaDegree">—</p>
+        <p class="qibla-help" id="qiblaHelp">اسمح بالوصول إلى اتجاه الجهاز للحصول على بوصلة مباشرة. أبقِ الهاتف أفقياً وعاير البوصلة عند الحاجة.</p>
+        <button class="prayer-locate" id="enableCompass" type="button">تشغيل البوصلة</button>
+      </section>
+      <p class="prayer-foot">المواقيت تُحسب عبر خدمة مواقيت الصلاة حسب إحداثيات جهازك، وقد تختلف دقائق قليلة حسب طريقة الحساب المعتمدة.</p>
+    </div>
+  </section>
+  <section class="school-note-overlay" id="schoolNote" role="dialog" aria-modal="true" aria-labelledby="schoolNoteTitle" hidden>
+    <div class="school-note-card">
+      <button class="school-note-close" id="closeSchoolNote" type="button" aria-label="العودة إلى القرآن">‹ رجوع</button>
+      <h2 id="schoolNoteTitle">ملاحظة</h2>
+      <div class="school-note-body" dir="rtl"></div>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  var overlay = document.getElementById('schoolNote');
+  var openBtn = document.getElementById('openSchoolNote');
+  var closeBtn = document.getElementById('closeSchoolNote');
+  var body = overlay.querySelector('.school-note-body');
+  body.textContent = "بسم الله الرحمن الرحيم\n\nإلى إدارة ثانوية أم القرى المحترمة، وإلى الكادر التدريسي، وإلى السيد المدير الأستاذ مزهر محمود شبيب المحترم.\n\nالسلام عليكم ورحمة الله وبركاته...\n\nبكل فخر واعتزاز، نقدم لكم هذا العمل المتميز، وهو تصميم وإنشاء موقع إلكتروني خاص بـ ثانوية أم القرى، بهدف مواكبة التطور التكنولوجي والارتقاء بالواقع التعليمي، وتسهيل وصول الطلاب والكادر والإدارة إلى المعلومات والخدمات المدرسية.\n\nتم تنفيذ هذا المشروع بجهود وإبداع الطالب قيس هشام،ليكون هذا الموقع إنجازاً طلابياً نفتخر بتقديمه لمدرستنا العزيزة.\n\nونتقدم بخالص الشكر والتقدير إلى السيد المدير مزهر محمود شبيب، وإلى جميع أعضاء الكادر التدريسي والإداري، تقديراً لجهودهم وعطائهم المستمر في دعم المسيرة التعليمية وتشجيع الإبداع والتميز لدى الطلبة.\n\nنسأل الله أن يكون هذا العمل خطوة نحو المزيد من التطور والنجاح، وأن يكون إضافة جميلة ومميزة لثانوية أم القرى.\n\nبكل فخر، نهدي هذا الإنجاز إلى مدرستنا الغالية.\n\nإعداد وتصميم الموقع:\n\n- الطالب قيس هشام.\n\nثانوية أم القرى\nUmm Al-Qura Secondary School.";
+  function closeNote() { overlay.hidden = true; }
+  openBtn.addEventListener('click', function () { overlay.hidden = false; closeBtn.focus(); });
+  closeBtn.addEventListener('click', closeNote);
+  overlay.addEventListener('click', function (event) { if (event.target === overlay) closeNote(); });
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !overlay.hidden) closeNote(); });
+}());
+</script>
+
+
+<script>
+(function () {
+  const panel = document.getElementById('prayerPanel');
+  const open = document.getElementById('openPrayerTimes');
+  const close = document.getElementById('closePrayerPanel');
+  const status = document.getElementById('prayerStatus');
+  const dateEl = document.getElementById('prayerDate');
+  const list = document.getElementById('prayerList');
+  const qiblaPanel = document.getElementById('qiblaPanel');
+  const qiblaBtn = document.getElementById('openQibla');
+  const needle = document.getElementById('qiblaNeedle');
+  const degreeEl = document.getElementById('qiblaDegree');
+  const help = document.getElementById('qiblaHelp');
+  let coords = null, qiblaBearing = null, deviceHeading = null, listening = false;
+  const kaaba = { lat: 21.422487, lon: 39.826206 };
+  function closePanel(){ panel.hidden = true; }
+  open.addEventListener('click', function(){ panel.hidden = false; });
+  close.addEventListener('click', closePanel);
+  panel.addEventListener('click', e => { if(e.target === panel) closePanel(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !panel.hidden) closePanel(); });
+  function bearingToKaaba(lat, lon) {
+    const rad = Math.PI / 180, p1 = lat * rad, p2 = kaaba.lat * rad, dl = (kaaba.lon-lon)*rad;
+    const y = Math.sin(dl), x = Math.cos(p1)*Math.tan(p2)-Math.sin(p1)*Math.cos(dl);
+    return (Math.atan2(y,x)/rad + 360) % 360;
+  }
+  function updateNeedle(){
+    if(qiblaBearing === null) return;
+    const relative = (qiblaBearing - (deviceHeading === null ? 0 : deviceHeading) + 360) % 360;
+    needle.style.transform = 'rotate(' + relative + 'deg)';
+    degreeEl.textContent = 'اتجاه القبلة: ' + Math.round(qiblaBearing) + '° من الشمال';
+  }
+  function onOrientation(e){
+    let heading = null;
+    if(typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
+    else if(typeof e.alpha === 'number' && e.absolute) {
+      const screenAngle = (screen.orientation && screen.orientation.angle) || 0;
+      heading = (360 - e.alpha + screenAngle + 360) % 360;
+    }
+    if(heading !== null){ deviceHeading = heading; updateNeedle(); help.textContent = 'البوصلة تعمل. وجّه الهاتف حتى يشير طرف السهم إلى اتجاه القبلة.'; }
+  }
+  async function enableCompass(){
+    try {
+      if(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const permission = await DeviceOrientationEvent.requestPermission();
+        if(permission !== 'granted') throw new Error('لم يتم السماح باستخدام البوصلة.');
+      }
+      if(!('DeviceOrientationEvent' in window)) throw new Error('جهازك أو متصفحك لا يدعم البوصلة.');
+      if(!listening){
+        window.addEventListener('deviceorientationabsolute', onOrientation, true);
+        window.addEventListener('deviceorientation', onOrientation, true);
+        listening = true;
+      }
+      help.textContent = 'حرّك الهاتف بشكل دائري لمعايرة البوصلة، ثم أبقه أفقياً.';
+    } catch(err){ help.textContent = err.message || 'تعذّر تشغيل البوصلة. يمكنك استخدام زاوية القبلة المعروضة.'; }
+  }
+  document.getElementById('enableCompass').addEventListener('click', enableCompass);
+  qiblaBtn.addEventListener('click', function(){ qiblaPanel.hidden = !qiblaPanel.hidden; if(!qiblaPanel.hidden) updateNeedle(); });
+  function fmtTime(v){
+    const raw = (v || '').toString().replace(/\s*\([^)]*\)/g,'').trim();
+    const m = raw.match(/(\d{1,2}):(\d{2})/);
+    if(!m) return raw || '—';
+    let hour = parseInt(m[1], 10);
+    const minute = m[2];
+    const suffix = hour >= 12 ? 'م' : 'ص';
+    hour = hour % 12 || 12;
+    return hour + ':' + minute + ' ' + suffix;
+  }
+  async function loadTimes(){
+    if(!navigator.geolocation){ status.textContent = 'المتصفح لا يدعم تحديد الموقع.'; return; }
+    status.textContent = 'جارٍ تحديد موقعك وجلب المواقيت…';
+    document.getElementById('loadPrayerTimes').disabled = true;
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        coords = {lat: pos.coords.latitude, lon: pos.coords.longitude};
+        qiblaBearing = bearingToKaaba(coords.lat, coords.lon);
+        updateNeedle();
+        const stamp = Math.floor(Date.now()/1000);
+        const url = 'https://api.aladhan.com/v1/timings/' + stamp + '?latitude=' + encodeURIComponent(coords.lat) + '&longitude=' + encodeURIComponent(coords.lon) + '&method=3';
+        const response = await fetch(url, {cache:'no-store'});
+        if(!response.ok) throw new Error('تعذّر الاتصال بخدمة مواقيت الصلاة.');
+        const json = await response.json();
+        if(json.code !== 200 || !json.data || !json.data.timings) throw new Error('لم تصل بيانات مواقيت الصلاة بشكل صحيح.');
+        const t = json.data.timings;
+        ['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].forEach((key, i) => {
+          const ids = ['ptFajr','ptSunrise','ptDhuhr','ptAsr','ptMaghrib','ptIsha'];
+          document.getElementById(ids[i]).textContent = fmtTime(t[key]);
+        });
+        const readableDate = json.data.date && json.data.date.readable ? json.data.date.readable : new Date().toLocaleDateString('ar-IQ');
+        dateEl.textContent = readableDate + ' · حسب موقعك الحالي';
+        list.hidden = false; qiblaBtn.disabled = false;
+        status.textContent = 'تم جلب مواقيت الصلاة بنجاح.';
+      } catch(err){ status.textContent = err.message || 'حدث خطأ أثناء جلب المواقيت.'; }
+      finally { document.getElementById('loadPrayerTimes').disabled = false; }
+    }, err => {
+      const messages = {1:'لم تسمح بالوصول إلى الموقع. فعّل إذن الموقع من إعدادات المتصفح.',2:'تعذّر تحديد موقعك حالياً.',3:'انتهت مهلة تحديد الموقع. حاول مرة أخرى.'};
+      status.textContent = messages[err.code] || 'تعذّر تحديد موقعك.';
+      document.getElementById('loadPrayerTimes').disabled = false;
+    }, {enableHighAccuracy:true, timeout:20000, maximumAge:300000});
+  }
+  document.getElementById('loadPrayerTimes').addEventListener('click', loadTimes);
+}());
+</script>
+
+<audio id="audio" preload="none" crossorigin="anonymous"></audio>
+<script>window.GQL && GQL.apply(document.body);</script>
+<script src="gq-api.js?v=8"></script>
+<script src="offline.js?v=12"></script>
+<script src="app.js?v=119"></script>
+</body>
+</html>

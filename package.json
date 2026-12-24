@@ -1,0 +1,11 @@
+{
+  "name": "al-furqan-netlify",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Al-Furqan Hadith search function for Netlify",
+  "dependencies": {
+    "html-entities": "^2.6.0",
+    "linkedom": "0.18.12"
+  }
+}
